@@ -67,3 +67,37 @@ Q4 returns 5 rows, and its final running total is ₹2,490.
 
 ## Part A Status
 Data generation, auditing, Data cleaning, SQLite storage, and SQL query execution completed.
+
+## Part B – Churn Prediction You Can Trust
+
+### Task 1: Frame the Problem
+
+**1. Business Problem**
+
+The objective is to predict which subscribers are likely to cancel their subscriptions in April 2026 so that the retention desk can take action before they leave.
+
+**2. Who Takes Action?**
+
+The retention desk uses the prediction results to identify high-risk subscribers and offer suitable retention offers to encourage them to continue their subscriptions.
+
+**3. Target Column**
+
+The target column is `churned`.
+
+**4. Type of Target**
+
+This is a binary classification problem because the target contains two classes:
+
+- `0` – Subscriber stays.
+- `1` – Subscriber churns.
+
+**5. Cost of Wrong Predictions**
+
+There are two types of prediction errors:
+
+| Prediction Error | Business Cost |
+|---|---:|
+| Missing a subscriber who actually leaves (False Negative) | INR 1,200 |
+| Offering a retention deal to a subscriber who would have stayed (False Positive) | INR 300 |
+
+**Business Objective:** Build a reliable churn prediction model that identifies subscribers likely to leave while minimizing the overall business cost of incorrect predictions.
