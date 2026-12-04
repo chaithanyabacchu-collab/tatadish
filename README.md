@@ -101,3 +101,61 @@ There are two types of prediction errors:
 | Offering a retention deal to a subscriber who would have stayed (False Positive) | INR 300 |
 
 **Business Objective:** Build a reliable churn prediction model that identifies subscribers likely to leave while minimizing the overall business cost of incorrect predictions.
+### Task 2 – Build the Modelling Table, Split Data, and Find Leakage
+
+#### 1. Recharge Feature Engineering
+
+Joined the cleaned subscriber dataset with recharge information using `subscriber_id`.
+
+Created three recharge features using recharge records up to 31 March 2026:
+
+- `n_success_6m`: Number of successful recharges in the previous six months.
+- `n_failed_6m`: Number of failed recharges in the previous six months.
+- `recency_days`: Number of days between 31 March 2026 and the subscriber's last successful recharge.
+
+Subscribers without recharge records were assigned 0 for both recharge counts. Missing recency values were retained when no successful recharge was available.
+
+#### 2. Train, Validation and Test Split
+
+Used stratified splitting to preserve the churn distribution.
+
+- Random state: 42
+- Test size: 20%
+- Remaining data was split into training and validation sets.
+- Training dataset: 1,440 rows
+- Validation dataset: 480 rows
+- Testing dataset: 480 rows
+
+Saved the datasets in the `outputs/` directory.
+
+#### 3. Leakage Detection
+
+Identified the following columns as leakage features because they are not available at prediction time:
+
+1. `closure_request_logged`
+2. `next_cycle_recharge_inr`
+
+These columns must not be used when training the final churn prediction model.
+
+#### 4. Leakage Experiment
+
+Trained a Random Forest classifier using:
+
+- `n_estimators=100`
+- `random_state=42`
+
+Compared two experiments:
+
+- Model A: Including both leakage columns.
+- Model B: Excluding both leakage columns.
+
+Evaluation metrics:
+
+- Validation Accuracy
+- Validation Churn-class F1 Score
+
+The model with leakage features produces artificially high performance. The model without leakage features gives a more realistic estimate of performance.
+
+#### 5. Conclusion
+
+Leakage features provide information that would not be available when making real-world predictions. Therefore, they must be excluded from the final model to ensure reliable churn predictions.

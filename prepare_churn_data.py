@@ -65,15 +65,17 @@ X_dev, X_test, y_dev, y_test = train_test_split(
     random_state=42
 )
 
-# 6. Second split: 75% training, 25% validation
-# This produces 60% train, 20% validation, 20% test overall.
+# 6. Second split: 80% training, 20% validation
+# Overall split: 64% train, 16% validation, 20% test
+
 X_train, X_val, y_train, y_val = train_test_split(
     X_dev,
     y_dev,
-    test_size=0.25,
+    test_size=0.20,
     stratify=y_dev,
     random_state=42
 )
+
 
 # 7. Display split information
 print("\n--- SPLIT RESULTS ---")
