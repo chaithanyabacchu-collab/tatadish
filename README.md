@@ -159,3 +159,234 @@ The model with leakage features produces artificially high performance. The mode
 #### 5. Conclusion
 
 Leakage features provide information that would not be available when making real-world predictions. Therefore, they must be excluded from the final model to ensure reliable churn predictions.
+# Part B – Customer Churn Prediction
+
+## Task 3: Data Preparation and Preprocessing
+
+### Objective
+Prepare the customer dataset for machine learning by separating the data into training, validation, and testing datasets.
+
+### Steps performed
+- Loaded the cleaned customer churn dataset.
+- Separated input features and target variable (`churned`).
+- Created training, validation, and testing datasets.
+- Identified numerical and categorical features.
+- Excluded leakage columns from model training.
+- Prepared the datasets for machine learning.
+
+### Output files
+- `outputs/train_data.csv`
+- `outputs/validation_data.csv`
+- `outputs/test_data.csv`
+
+---
+
+## Task 4: Baseline Model Development
+
+### Objective
+Develop baseline machine learning models to predict whether a customer will churn or continue using the service.
+
+### Models implemented
+1. Majority Class Baseline
+2. Logistic Regression
+3. Decision Tree Classifier
+4. Random Forest Classifier
+
+### Preprocessing techniques
+- Missing value imputation.
+- StandardScaler for numerical features.
+- OneHotEncoder for categorical features.
+- ColumnTransformer for combining preprocessing steps.
+- Scikit-learn Pipeline for model development.
+
+### Baseline results
+
+| Model | Accuracy / Training Accuracy | Validation F1 |
+|---|---:|---:|
+| Majority Baseline | 0.7865 | 0.0000 |
+| Logistic Regression | 0.8281 | 0.5479 |
+| Decision Tree | 1.0000 | 0.4918 |
+| Random Forest | 1.0000 | 0.5517 |
+
+### Conclusion
+Logistic Regression and Random Forest performed better than the majority-class baseline. The Decision Tree and Random Forest showed signs of overfitting because their training accuracy was 1.0.
+
+---
+
+## Task 5: Hyperparameter Tuning and Cross-Validation
+
+### Objective
+Improve model performance by finding suitable hyperparameters using cross-validation.
+
+### Techniques used
+- StratifiedKFold Cross-Validation.
+- GridSearchCV.
+- F1-score as the evaluation metric.
+
+### Logistic Regression tuning
+- Parameter: C
+- Values tested: 0.01, 0.1, 1, 10, 100.
+- Best parameter: C = 0.1.
+
+### Random Forest tuning
+Parameters tested:
+- n_estimators: 50, 100, 150.
+- max_depth: 3, 4, 5, 6, 8.
+- max_features: 3, 4, 5.
+
+Total parameter combinations: 45.
+
+### Best parameters
+
+**Logistic Regression**
+- Best C: 0.1
+
+**Random Forest**
+- max_depth: 8
+- max_features: 5
+- n_estimators: 150
+
+### Conclusion
+Cross-validation helped identify suitable model parameters and evaluate model consistency across different training folds.
+
+---
+
+## Task 6: Threshold Optimization and Business Cost Evaluation
+
+### Objective
+Select the best classification threshold based on business costs and evaluate the selected model using the test dataset.
+
+### Business cost assumptions
+- False Negative (FN) cost: INR 1,200.
+- False Positive (FP) cost: INR 300.
+- Threshold range: 0.10 to 0.90.
+- Threshold step: 0.05.
+
+### Best validation thresholds
+
+| Model | Best Threshold | Validation Cost |
+|---|---:|---:|
+| Logistic Regression | 0.25 | INR 41,400 |
+| Random Forest | 0.25 | INR 44,400 |
+
+### Selected model
+
+Logistic Regression was selected because it achieved the lowest validation cost.
+
+- Selected threshold: 0.25.
+- Validation cost: INR 41,400.
+
+### Final test results
+
+| Metric | Logistic Regression |
+|---|---:|
+| Threshold | 0.25 |
+| True Negatives | 296 |
+| False Positives | 81 |
+| False Negatives | 20 |
+| True Positives | 83 |
+| Precision | 0.5061 |
+| Recall | 0.8058 |
+| F1 Score | 0.6217 |
+| Total Cost | INR 48,300 |
+
+### Business policy comparison
+
+| Policy | Cost |
+|---|---:|
+| No Action | INR 1,23,600 |
+| Offer Everybody | INR 1,13,100 |
+| Selected Model | INR 48,300 |
+
+### Final requirement verification
+
+- Maximum allowed cost: INR 74,160.
+- Actual test cost: INR 48,300.
+- Minimum required recall: 0.55.
+- Achieved recall: 0.8058.
+- Minimum required F1: 0.50.
+- Achieved F1: 0.6217.
+
+**Result: All requirements satisfied!**
+
+---
+
+## Task 7: Model Explanation, Persistence and Test Predictions
+
+### Objective
+Explain the selected machine learning model, save the trained model, verify model loading, and generate predictions for the test dataset.
+
+### Steps performed
+
+1. Identified the important features using Random Forest feature importance.
+2. Examined the logistic regression coefficients.
+3. Saved the selected trained pipeline using Joblib.
+4. Reloaded the saved model.
+5. Verified that predictions matched after reloading.
+6. Verified that predicted probabilities matched.
+7. Generated churn probabilities for the test dataset.
+8. Created the final test prediction CSV file.
+
+### Model persistence
+
+Saved model:
+
+`outputs/churn_model.joblib`
+
+### Model reload verification
+
+- Model saved successfully.
+- Predictions match: True.
+- Probabilities match: True.
+
+### Test prediction output
+
+Generated file:
+
+`outputs/test_scores.csv`
+
+Required columns:
+- `subscriber_id`
+- `churn_probability`
+- `churned`
+
+Total test subscribers: 480.
+
+### Final requirement verification
+
+- Model file exists: True.
+- Test scores file exists: True.
+- Number of test rows: 480.
+- Required columns are present.
+- Model reload verification successful.
+
+**Result: Task 7 completed successfully!**
+
+---
+
+## Part B Conclusion
+
+Part B successfully completed the end-to-end customer churn prediction pipeline.
+
+The project developed and evaluated multiple machine learning models to predict whether customers will continue their subscription or move to another service.
+
+The following tasks were completed:
+
+- Task 3: Data preparation and preprocessing.
+- Task 4: Baseline model development.
+- Task 5: Hyperparameter tuning and cross-validation.
+- Task 6: Threshold optimization and business cost evaluation.
+- Task 7: Model explanation, persistence, and test predictions.
+
+**Final Selected Model:** Logistic Regression
+
+**Final Test Results:**
+- Threshold: 0.25
+- Precision: 50.61%
+- Recall: 80.58%
+- F1 Score: 62.17%
+- Total Business Cost: INR 48,300
+
+The selected model satisfied all the final requirements. The trained model was saved successfully, reloaded, and verified. Test predictions were also generated and saved in `outputs/test_scores.csv`.
+
+**Part B completed successfully!**
