@@ -390,3 +390,128 @@ The following tasks were completed:
 The selected model satisfied all the final requirements. The trained model was saved successfully, reloaded, and verified. Test predictions were also generated and saved in `outputs/test_scores.csv`.
 
 **Part B completed successfully!**
+# Part C – Churn Prediction and Revenue at Risk
+
+## 1. Overview
+
+Part C focuses on predicting customer churn and estimating the revenue at risk for Tata DTH subscribers. It uses machine learning techniques to identify subscribers who are likely to churn and prioritize them for retention activities.
+
+The work includes regression modelling, model evaluation, feature analysis, and revenue-at-risk calculation.
+
+## 2. Task 3 – Next Cycle Recharge Prediction
+
+### Objective
+Predict the next-cycle recharge amount (`next_cycle_recharge_inr`) for subscribers who have not churned.
+
+### Features Used
+
+The following seven numerical features were selected:
+
+1. `monthly_recharge_inr`
+2. `tenure_months`
+3. `hours_watched_per_week`
+4. `hd_hours_per_week`
+5. `sports_hours_per_week`
+6. `channels_watched`
+7. `support_calls_90d`
+
+### Models Evaluated
+
+Three regression models were evaluated:
+
+- Linear Regression
+- Ridge Regression
+- Lasso Regression
+
+### Model Pipeline
+
+- StandardScaler was used for feature scaling.
+- Ridge and Lasso hyperparameters were tuned using GridSearchCV.
+- Five-fold cross-validation was used.
+- Ridge alpha candidates: 0.001, 0.01, 0.1, 0.5, 1, 2, 3, 10, 30, 100.
+- Model performance was evaluated using R², MAE, and RMSE.
+
+### Selected Model
+
+Ridge Regression was selected as the preferred model.
+
+The best Ridge alpha obtained was **0.01**.
+
+## 3. Task 4 – Revenue at Risk
+
+### Objective
+
+Identify the 15 subscribers with the highest estimated revenue at risk.
+
+### Methodology
+
+1. Recreated the original test split using `random_state=42`.
+2. Recovered the original subscriber IDs for all 480 test records.
+3. Trained the Ridge regression pipeline using non-churned subscribers.
+4. Predicted next-cycle recharge amounts for all 480 test subscribers.
+5. Combined the predicted recharge amounts with churn probabilities.
+6. Added subscriber segment names.
+7. Ranked subscribers based on revenue at risk.
+8. Selected the top 15 subscribers.
+
+### Revenue at Risk Formula
+
+Revenue at risk was calculated using:
+
+`Revenue at Risk = Churn Probability × Predicted Next Cycle Recharge`
+
+### Final Output Columns
+
+The final output file contains:
+
+- `subscriber_id`
+- `churn_probability`
+- `predicted_next_recharge_inr`
+- `revenue_at_risk_inr`
+- `segment_name`
+- `churned`
+
+## 4. Task 4 Results
+
+| Metric | Result |
+|---|---:|
+| Total test subscribers | 480 |
+| Selected subscribers | 15 |
+| Best Ridge alpha | 0.01 |
+| Ridge CV R² | 0.9941 |
+| Total revenue at risk (Top 15) | ₹10,482.40 |
+| Actual churners in Top 15 | 12 |
+| Actual churner percentage | 80% |
+
+## 5. Output Files
+
+The following output files were generated:
+
+| File | Description |
+|---|---|
+| `outputs/retention_priority.csv` | Top 15 subscribers ranked by revenue at risk |
+| `outputs/test_data.csv` | Test dataset containing 480 records |
+| `outputs/test_scores.csv` | Churn probabilities and actual churn labels |
+| `outputs/segments.csv` | Subscriber segment assignments |
+
+## 6. How to Run
+
+Run the Task 4 script from the project root directory:
+
+```bash
+python partc_task4_revenue.py
+```
+
+The script generates:
+
+```text
+outputs/retention_priority.csv
+```
+
+## 7. Conclusion
+
+Part C successfully developed a Ridge regression model to predict next-cycle recharge amounts and combined these predictions with churn probabilities to estimate revenue at risk.
+
+The analysis identified the 15 highest-priority subscribers, representing an estimated total revenue at risk of **₹10,482.40**. Among these subscribers, 12 were actual churners.
+
+This analysis helps prioritize customer retention efforts by identifying subscribers with potentially high revenue impact.
