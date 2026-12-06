@@ -1,5 +1,79 @@
 
 # Tata Play Subscriber Retention & Support Copilot
+## Overview
+
+This project develops a data-driven subscriber retention and customer support copilot for Tata Play.
+
+The project is divided into four parts:
+
+- **Part A – Data Foundation:** Data generation, auditing, cleaning, SQLite database creation and SQL analysis.
+- **Part B – Churn Prediction:** Feature engineering, preprocessing, model training, evaluation, threshold optimization and model explanation.
+- **Part C – Subscriber Segmentation and Revenue Analysis:** Customer segmentation, next-cycle recharge prediction and revenue-at-risk prioritization.
+- **Part D – Support Copilot:** Ticket classification, structured information extraction, policy retrieval and personalized retention briefs.
+
+The project uses Python, Pandas, Scikit-learn, SQLite, ChromaDB, Sentence Transformers and Pydantic. The LLM experiments use the supplied offline mock LLM by default.
+
+## Reproduce
+
+Run the following commands from the repository root after cloning the repository.
+
+### 1. Create and activate a virtual environment
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 2. Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 3. Generate and prepare the data
+
+```powershell
+python generate_data.py
+python audit_raw.py
+python clean_subscribers.py
+python clean_recharges.py
+python clean_tickets.py
+python store_db.py
+python run_queries.py
+```
+
+### 4. Part B – Churn prediction
+
+```powershell
+python build_churn_features.py
+python prepare_churn_data.py
+python preprocess_model.py
+python task4_models.py
+python task5_tuning.py
+python task6_threshold.py
+python task7_explain.py
+```
+
+### 5. Part C – Segmentation and revenue analysis
+
+```powershell
+python partc_task1_kmeans.py
+python partc_task2_segments.py
+python partc_task3_spend.py
+python partc_task4_revenue.py
+```
+
+### 6. Part D – Support copilot
+
+```powershell
+python partd_task2_classification.py
+python partd_task3_extraction.py
+python partd_task_4_retraival.py
+python copilot.py
+```
+
+All LLM tasks run in offline mock mode by default. Live mode requires the appropriate environment variables and API credentials.
 
 ## Part A – Data Foundation
 
@@ -515,3 +589,205 @@ Part C successfully developed a Ridge regression model to predict next-cycle rec
 The analysis identified the 15 highest-priority subscribers, representing an estimated total revenue at risk of **₹10,482.40**. Among these subscribers, 12 were actual churners.
 
 This analysis helps prioritize customer retention efforts by identifying subscribers with potentially high revenue impact.
+
+## Part D — Support Copilot: Prompts, Validation, Retrieval and Retention Briefs
+
+### Task 1: Reliable LLM Client
+
+Implemented `llm_client.py` to provide a common interface for communicating with the offline mock LLM and a configurable live API.
+
+Key features:
+- Supports mock and live modes through the `LLM_MODE` environment variable.
+- Uses `LLM_API_KEY` for live API authentication.
+- Handles HTTP errors, including 400, 401, 404 and unexpected status codes.
+- Retries HTTP 429 rate-limit responses using exponential backoff.
+- Detects truncated responses using the `finish_reason` field.
+- Supports configurable temperature and maximum token limits.
+
+Testing:
+- Verified successful mock responses.
+- Verified missing authorization and incorrect URL error handling.
+- Verified token-limit warning behaviour.
+- Tested conversation history and memory-related prompts.
+- Tested 30 successful requests. The mock returned three rate-limit responses, which were successfully recovered through retries, resulting in 33 total API calls.
+
+### Task 2: Prompt Classification
+
+Implemented `partd_task2_classification.py` to classify customer support tickets into four categories:
+
+- Billing
+- Signal
+- Plan Change
+- Cancellation
+
+The experiment compared three prompting strategies:
+1. Weak prompting
+2. Zero-shot prompting
+3. Few-shot prompting using the supplied examples
+
+Dataset summary:
+- Total tickets: 150
+- Readable tickets: 146
+- Unreadable tickets: 4
+- Few-shot examples: 13
+
+Results:
+
+| Prompting strategy | Valid predictions | Correct predictions | Accuracy |
+|---|---:|---:|---:|
+| Weak prompting | 0/146 | 0/146 | 0.00% |
+| Zero-shot | 146/146 | 123/146 | 84.25% |
+| Few-shot | 146/146 | 142/146 | 97.26% |
+
+Few-shot prompting achieved the best classification accuracy. Providing labelled examples helped the model understand the expected output categories and improved classification consistency.
+
+Output: `outputs/ticket_classification.csv`
+
+### Task 3: Structured Ticket Extraction
+
+Implemented `partd_task3_extraction.py` to extract structured information from support tickets using Pydantic validation.
+
+The extraction schema includes:
+- Subscriber ID
+- Issue category
+- Urgency
+- Refund request indicator
+
+Validation and error-handling features:
+- Validates extracted responses using Pydantic.
+- Detects invalid JSON and schema validation errors.
+- Sends one corrective retry with validation feedback.
+- Sends unsuccessful records for manual review instead of accepting invalid output.
+
+Results:
+
+| Result | Count |
+|---|---:|
+| Total tickets | 150 |
+| Successful first attempts | 118 |
+| Successful retry attempts | 28 |
+| Manual review required | 4 |
+| Total valid extractions | 146 |
+
+Overall, 146 out of 150 tickets were successfully extracted and validated, giving a validation success rate of 97.33%.
+
+Additional observations:
+- Refund requests identified: 31
+- Missing subscriber IDs: 75
+- Total mock API calls: 204
+
+Output: `outputs/ticket_extractions.jsonl`
+
+### Task 4: Policy Retrieval and Grounded Answers
+
+Implemented `partd_task_4_retraival.py` using ChromaDB and the Sentence Transformers `all-MiniLM-L6-v2` embedding model.
+
+The system retrieves relevant policy information from the supplied policy documents and uses the retrieved context to generate grounded answers.
+
+Implementation:
+- Split policy documents into chunks.
+- Generated vector embeddings.
+- Stored embeddings in a ChromaDB collection.
+- Used cosine similarity for retrieval.
+- Used a similarity threshold of 0.32.
+- Evaluated answers against answerable and unanswerable questions.
+- Compared the main chunk configuration with a smaller chunk configuration and a keyword baseline.
+
+Main configuration: 400-character chunks with 60-character overlap.
+
+| Metric | Result |
+|---|---:|
+| Number of chunks | 13 |
+| Answerable questions retrieved at Top-1 | 12/12 |
+| Answerable questions retrieved at Top-3 | 12/12 |
+| Grounded facts | 12/12 |
+| Correct unanswerable fallbacks | 4/4 |
+| Mean answerable similarity | 0.5135 |
+
+Chunk-size comparison:
+
+| Metric | 400/60 chunks | 200/30 chunks |
+|---|---:|---:|
+| Number of chunks | 13 | 25 |
+| Top-1 retrieval | 12/12 | 12/12 |
+| Top-3 retrieval | 12/12 | 12/12 |
+| Grounded answers | 12/12 | 8/12 |
+| Unanswerable fallbacks | 4/4 | 3/4 |
+
+The keyword baseline achieved 11/12 on the answerable questions.
+
+The main 400/60 configuration provided reliable retrieval and grounded responses on the evaluation set. The smaller chunk configuration retrieved relevant documents but produced fewer grounded answers, demonstrating that retrieval quality alone does not guarantee answer quality.
+
+Output: `outputs/policy_retrieval_eval.csv`
+
+### Task 5: Retention Copilot
+
+Implemented `partd_task5_retention.py` to generate personalised retention briefs for the 15 highest-priority subscribers identified in Part C.
+
+The script:
+1. Reads subscriber and recharge information from the SQLite database.
+2. Rebuilds the required subscriber features.
+3. Loads the trained churn prediction model.
+4. Scores the priority subscribers.
+5. Assigns churn risk bands.
+6. Retrieves relevant retention policies using ChromaDB.
+7. Generates retention recommendations using the mock LLM.
+8. Validates the generated briefs using Pydantic and consistency checks.
+
+Model validation:
+- Priority subscribers processed: 15
+- Churn probabilities matching the Part C priority list: 15/15
+- Validated retention briefs: 15
+- Manual review required: 0
+
+Risk band distribution:
+
+| Risk band | Subscribers |
+|---|---:|
+| High | 15 |
+| Medium | 0 |
+| Low | 0 |
+
+Recommended action distribution:
+
+| Recommended action | Count |
+|---|---:|
+| Free add-on pack for 2 months | 7 |
+| Loyalty discount of 15% on the next three recharges | 5 |
+| Auto-renew setup call and 7-day grace extension | 3 |
+
+The generated briefs use retrieved retention policy context to support their recommendations. Each brief is validated before being saved.
+
+Output: `outputs/retention_briefs.jsonl`
+
+### Part D Summary
+
+All five Part D tasks were implemented and executed successfully.
+
+The project demonstrates:
+- Reliable LLM API handling and retry logic.
+- Improved classification through few-shot prompting.
+- Structured extraction with Pydantic validation.
+- Policy retrieval using vector embeddings and ChromaDB.
+- Grounded answers with fallback handling.
+- Personalised, policy-based retention recommendations.
+
+All LLM experiments were run using the supplied offline mock LLM. Live API access is optional and requires the appropriate environment configuration.
+## Limitations and Next Steps
+
+### Limitations
+
+1. **Synthetic dataset:** The project uses generated subscriber and recharge data, which may not fully represent real-world customer behaviour.
+2. **Fixed observation window:** Recharge features use a fixed six-month observation period ending on 31 March 2026.
+3. **Deterministic mock LLM:** The offline mock LLM is useful for testing API handling, prompting and validation, but its outputs do not represent the full behaviour of a production language model.
+4. **Limited policy evaluation dataset:** Retrieval performance is evaluated using a relatively small set of policy questions.
+5. **Retention recommendations:** The copilot generates recommendations based on available subscriber features and retrieved policy context. These recommendations require business approval before real-world use.
+
+### Next Steps
+
+- Evaluate the churn model on additional time periods and real-world data.
+- Monitor model performance and recalibrate thresholds as subscriber behaviour changes.
+- Expand the policy evaluation dataset with more questions and edge cases.
+- Test retrieval and generation with a production LLM.
+- Integrate human approval and monitoring into the retention recommendation workflow.
+- Evaluate the impact of retention offers through controlled experiments.
